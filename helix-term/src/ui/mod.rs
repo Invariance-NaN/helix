@@ -14,6 +14,8 @@ mod spinner;
 mod statusline;
 mod text;
 mod text_decorations;
+#[cfg(unix)]
+pub mod terminal;
 
 use crate::compositor::Compositor;
 use crate::filter_picker_entry;

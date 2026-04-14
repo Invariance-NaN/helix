@@ -2894,6 +2894,118 @@ const WRITE_NO_FORMAT_FLAG: Flag = Flag {
     ..Flag::DEFAULT
 };
 
+#[cfg(unix)]
+fn open_terminal(
+    cx: &mut compositor::Context,
+    _args: Args,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    use crate::ui::terminal::{TerminalSession, TerminalView};
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    let callback = async move {
+        let call: job::Callback = job::Callback::EditorCompositor(Box::new(
+            |_editor: &mut Editor, compositor: &mut Compositor| {
+                let size = compositor.size();
+                let cols = size.width.max(1);
+                let rows = size.height.saturating_sub(1).max(1);
+                match TerminalSession::spawn(cols, rows) {
+                    Ok(session) => {
+                        if let Some(existing) = compositor.find::<TerminalView>() {
+                            existing.push_session(session);
+                        } else {
+                            compositor.push(Box::new(TerminalView::new(session)));
+                        }
+                    }
+                    Err(err) => {
+                        log::error!("failed to open terminal: {err}");
+                    }
+                }
+            },
+        ));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn open_terminal(
+    _cx: &mut compositor::Context,
+    _args: Args,
+    _event: PromptEvent,
+) -> anyhow::Result<()> {
+    anyhow::bail!("integrated terminal is only available on unix platforms")
+}
+
+#[cfg(unix)]
+fn terminal_next(
+    cx: &mut compositor::Context,
+    _args: Args,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    use crate::ui::terminal::TerminalView;
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+    let callback = async move {
+        let call: job::Callback = job::Callback::EditorCompositor(Box::new(
+            |_editor: &mut Editor, compositor: &mut Compositor| {
+                if let Some(view) = compositor.find::<TerminalView>() {
+                    view.next_session();
+                }
+            },
+        ));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn terminal_next(
+    _cx: &mut compositor::Context,
+    _args: Args,
+    _event: PromptEvent,
+) -> anyhow::Result<()> {
+    Ok(())
+}
+
+#[cfg(unix)]
+fn terminal_prev(
+    cx: &mut compositor::Context,
+    _args: Args,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    use crate::ui::terminal::TerminalView;
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+    let callback = async move {
+        let call: job::Callback = job::Callback::EditorCompositor(Box::new(
+            |_editor: &mut Editor, compositor: &mut Compositor| {
+                if let Some(view) = compositor.find::<TerminalView>() {
+                    view.prev_session();
+                }
+            },
+        ));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn terminal_prev(
+    _cx: &mut compositor::Context,
+    _args: Args,
+    _event: PromptEvent,
+) -> anyhow::Result<()> {
+    Ok(())
+}
+
 pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
     TypableCommand {
         name: "exit",
@@ -3991,6 +4103,30 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         fun: untrust_workspace,
         completer: CommandCompleter::none(),
         signature: Signature { positionals: (0, None), ..Signature::DEFAULT },
+    },
+    TypableCommand {
+        name: "terminal",
+        aliases: &["term"],
+        doc: "Open an integrated terminal session (Ctrl-Shift-Q to close, Ctrl-Shift-N to cycle).",
+        fun: open_terminal,
+        completer: CommandCompleter::none(),
+        signature: Signature { positionals: (0, Some(0)), ..Signature::DEFAULT },
+    },
+    TypableCommand {
+        name: "terminal-next",
+        aliases: &[],
+        doc: "Switch to the next integrated terminal.",
+        fun: terminal_next,
+        completer: CommandCompleter::none(),
+        signature: Signature { positionals: (0, Some(0)), ..Signature::DEFAULT },
+    },
+    TypableCommand {
+        name: "terminal-prev",
+        aliases: &[],
+        doc: "Switch to the previous integrated terminal.",
+        fun: terminal_prev,
+        completer: CommandCompleter::none(),
+        signature: Signature { positionals: (0, Some(0)), ..Signature::DEFAULT },
     }
 ];
 
