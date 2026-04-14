@@ -616,6 +616,7 @@ impl MappableCommand {
         goto_prev_tabstop, "Goto next snippet placeholder",
         rotate_selections_first, "Make the first selection your primary one",
         rotate_selections_last, "Make the last selection your primary one",
+        toggle_terminal_pane, "Toggle integrated terminal",
     );
 }
 
@@ -7130,4 +7131,18 @@ fn lsp_or_syntax_workspace_symbol_picker(cx: &mut Context) {
     } else {
         syntax_workspace_symbol_picker(cx);
     }
+}
+
+fn toggle_terminal_pane(cx: &mut Context) {
+    use crate::ui::terminal_pane;
+    cx.callback.push(Box::new(
+        move |compositor: &mut Compositor, cx: &mut compositor::Context| {
+            if compositor.find_id::<ui::TerminalPane>(terminal_pane::ID).is_some() {
+                compositor.remove(terminal_pane::ID);
+            } else {
+                let pane = ui::TerminalPane::new(cx.editor);
+                compositor.push(Box::new(pane));
+            }
+        },
+    ));
 }

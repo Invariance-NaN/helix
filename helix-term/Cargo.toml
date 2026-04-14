@@ -92,6 +92,9 @@ serde = { version = "1.0", features = ["derive"] }
 
 dashmap = "6.0"
 
+alacritty_terminal = { workspace = true }
+portable-pty = { workspace = true }
+
 parking_lot.workspace = true
 
 [target.'cfg(windows)'.dependencies]

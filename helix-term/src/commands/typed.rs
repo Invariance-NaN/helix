@@ -3991,6 +3991,46 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         fun: untrust_workspace,
         completer: CommandCompleter::none(),
         signature: Signature { positionals: (0, None), ..Signature::DEFAULT },
+    },
+    TypableCommand {
+        name: "terminal",
+        aliases: &["term"],
+        doc: "Open integrated terminal pane.",
+        fun: terminal_open,
+        completer: CommandCompleter::none(),
+        signature: Signature { positionals: (0, None), ..Signature::DEFAULT },
+    },
+    TypableCommand {
+        name: "terminal-new",
+        aliases: &[],
+        doc: "Create a new terminal instance.",
+        fun: terminal_new,
+        completer: CommandCompleter::none(),
+        signature: Signature { positionals: (0, None), ..Signature::DEFAULT },
+    },
+    TypableCommand {
+        name: "terminal-close",
+        aliases: &[],
+        doc: "Close the active terminal instance.",
+        fun: terminal_close,
+        completer: CommandCompleter::none(),
+        signature: Signature { positionals: (0, None), ..Signature::DEFAULT },
+    },
+    TypableCommand {
+        name: "terminal-next",
+        aliases: &[],
+        doc: "Switch to the next terminal instance.",
+        fun: terminal_next,
+        completer: CommandCompleter::none(),
+        signature: Signature { positionals: (0, None), ..Signature::DEFAULT },
+    },
+    TypableCommand {
+        name: "terminal-prev",
+        aliases: &[],
+        doc: "Switch to the previous terminal instance.",
+        fun: terminal_prev,
+        completer: CommandCompleter::none(),
+        signature: Signature { positionals: (0, None), ..Signature::DEFAULT },
     }
 ];
 
@@ -4448,5 +4488,135 @@ fn untrust_workspace(
     }
 
     helix_loader::workspace_trust::WorkspaceTrust::load(false).untrust_workspace();
+    Ok(())
+}
+
+fn terminal_open(
+    cx: &mut compositor::Context,
+    _args: Args<'_>,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    use crate::ui::terminal_pane;
+    let callback = async move {
+        let call: job::Callback = job::Callback::EditorCompositor(Box::new(
+            move |editor: &mut Editor, compositor: &mut Compositor| {
+                if compositor
+                    .find_id::<ui::TerminalPane>(terminal_pane::ID)
+                    .is_none()
+                {
+                    let pane = ui::TerminalPane::new(editor);
+                    compositor.push(Box::new(pane));
+                }
+            },
+        ));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+    Ok(())
+}
+
+fn terminal_new(
+    cx: &mut compositor::Context,
+    _args: Args<'_>,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    use crate::ui::terminal_pane;
+    let callback = async move {
+        let call: job::Callback = job::Callback::EditorCompositor(Box::new(
+            move |editor: &mut Editor, compositor: &mut Compositor| {
+                if let Some(pane) = compositor.find_id::<ui::TerminalPane>(terminal_pane::ID) {
+                    pane.new_terminal();
+                } else {
+                    let pane = ui::TerminalPane::new(editor);
+                    compositor.push(Box::new(pane));
+                }
+            },
+        ));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+    Ok(())
+}
+
+fn terminal_close(
+    cx: &mut compositor::Context,
+    _args: Args<'_>,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    use crate::ui::terminal_pane;
+    let callback = async move {
+        let call: job::Callback = job::Callback::EditorCompositor(Box::new(
+            move |_editor: &mut Editor, compositor: &mut Compositor| {
+                if let Some(pane) = compositor.find_id::<ui::TerminalPane>(terminal_pane::ID) {
+                    pane.close_active_terminal();
+                    if pane.is_empty() {
+                        compositor.remove(terminal_pane::ID);
+                    }
+                }
+            },
+        ));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+    Ok(())
+}
+
+fn terminal_next(
+    cx: &mut compositor::Context,
+    _args: Args<'_>,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    use crate::ui::terminal_pane;
+    let callback = async move {
+        let call: job::Callback = job::Callback::EditorCompositor(Box::new(
+            move |_editor: &mut Editor, compositor: &mut Compositor| {
+                if let Some(pane) = compositor.find_id::<ui::TerminalPane>(terminal_pane::ID) {
+                    pane.next_terminal();
+                }
+            },
+        ));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
+    Ok(())
+}
+
+fn terminal_prev(
+    cx: &mut compositor::Context,
+    _args: Args<'_>,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event != PromptEvent::Validate {
+        return Ok(());
+    }
+
+    use crate::ui::terminal_pane;
+    let callback = async move {
+        let call: job::Callback = job::Callback::EditorCompositor(Box::new(
+            move |_editor: &mut Editor, compositor: &mut Compositor| {
+                if let Some(pane) = compositor.find_id::<ui::TerminalPane>(terminal_pane::ID) {
+                    pane.prev_terminal();
+                }
+            },
+        ));
+        Ok(call)
+    };
+    cx.jobs.callback(callback);
     Ok(())
 }

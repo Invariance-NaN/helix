@@ -12,6 +12,8 @@ pub mod prompt;
 mod select;
 mod spinner;
 mod statusline;
+pub mod terminal_pane;
+mod terminal_view;
 mod text;
 mod text_decorations;
 
@@ -29,6 +31,7 @@ pub use popup::Popup;
 pub use prompt::{Prompt, PromptEvent};
 pub use select::Select;
 pub use spinner::{ProgressSpinners, Spinner};
+pub use terminal_pane::TerminalPane;
 pub use text::Text;
 
 use helix_view::Editor;

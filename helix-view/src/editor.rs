@@ -379,6 +379,8 @@ pub struct Config {
     pub search: SearchConfig,
     pub lsp: LspConfig,
     pub terminal: Option<TerminalConfig>,
+    /// Configuration for the integrated terminal pane.
+    pub integrated_terminal: IntegratedTerminalConfig,
     /// Column numbers at which to draw the rulers. Defaults to `[]`, meaning no rulers.
     pub rulers: Vec<u16>,
     #[serde(default)]
@@ -483,6 +485,24 @@ impl Default for SmartTabConfig {
         SmartTabConfig {
             enable: true,
             supersede_menu: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case", deny_unknown_fields)]
+pub struct IntegratedTerminalConfig {
+    /// Height of the terminal pane as a percentage of the editor height. Defaults to 33.
+    pub height_percent: u8,
+    /// Maximum number of scrollback lines. Defaults to 10000.
+    pub scrollback_lines: usize,
+}
+
+impl Default for IntegratedTerminalConfig {
+    fn default() -> Self {
+        Self {
+            height_percent: 33,
+            scrollback_lines: 10000,
         }
     }
 }
@@ -1157,6 +1177,7 @@ impl Default for Config {
             kitty_keyboard_protocol: Default::default(),
             buffer_picker: BufferPickerConfig::default(),
             insecure: false,
+            integrated_terminal: IntegratedTerminalConfig::default(),
         }
     }
 }
